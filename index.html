@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Onboarding Plan – Andreas</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #f5f5f3; color: #1a1a1a; min-height: 100vh; }
+  .app { max-width: 900px; margin: 0 auto; padding: 2rem 1rem; }
+  header { margin-bottom: 2rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
+  h1 { font-size: 1.4rem; font-weight: 600; letter-spacing: -0.01em; }
+  .start-row { display: flex; align-items: center; gap: 8px; }
+  .start-row label { font-size: 13px; color: #666; }
+  .start-row input[type="date"] { font-size: 13px; padding: 5px 10px; border: 1px solid #ddd; border-radius: 8px; background: #fff; color: #1a1a1a; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 1.5rem; flex-wrap: wrap; }
+  .tab { font-size: 13px; padding: 6px 16px; border-radius: 20px; border: 1px solid #ddd; cursor: pointer; background: #fff; color: #555; transition: all 0.15s; }
+  .tab.active { background: #4338ca; border-color: #4338ca; color: #fff; font-weight: 500; }
+  .tab:hover:not(.active) { background: #f0f0ff; border-color: #c7c2f0; }
+  .phase-date { font-size: 12px; color: #888; margin-bottom: 1.25rem; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 1.5rem; }
+  @media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: #fff; border: 1px solid #e5e5e5; border-radius: 14px; padding: 14px; }
+  .card-header { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+  .card-icon { font-size: 18px; }
+  .card-title { font-size: 13px; font-weight: 600; }
+  .items { display: flex; flex-direction: column; gap: 6px; min-height: 36px; }
+  .item { display: flex; align-items: flex-start; gap: 8px; font-size: 12px; background: #f8f8f8; border-radius: 8px; padding: 7px 9px; cursor: pointer; transition: background 0.1s; }
+  .item:hover { background: #f0f0f0; }
+  .item.done { color: #aaa; }
+  .item.done .item-text { text-decoration: line-through; }
+  .check { flex-shrink: 0; width: 15px; height: 15px; border-radius: 4px; border: 1.5px solid #ccc; display: flex; align-items: center; justify-content: center; margin-top: 1px; }
+  .item.done .check { background: #16a34a; border-color: #16a34a; }
+  .check-icon { display: none; width: 9px; height: 9px; }
+  .item.done .check-icon { display: block; fill: white; }
+  .item-text { flex: 1; line-height: 1.4; }
+  .del-btn { opacity: 0; background: none; border: none; cursor: pointer; color: #aaa; font-size: 14px; line-height: 1; padding: 0 2px; flex-shrink: 0; }
+  .item:hover .del-btn { opacity: 1; }
+  .del-btn:hover { color: #e53e3e; }
+  .add-row { display: flex; gap: 6px; margin-top: 10px; }
+  .add-row input { flex: 1; font-size: 12px; padding: 6px 9px; border: 1px solid #e0e0e0; border-radius: 8px; background: #fff; color: #1a1a1a; }
+  .add-row input:focus { outline: none; border-color: #4338ca; }
+  .add-row button { font-size: 18px; padding: 0 10px; border-radius: 8px; border: 1px solid #e0e0e0; background: #fff; color: #4338ca; cursor: pointer; line-height: 1; }
+  .add-row button:hover { background: #f0f0ff; }
+  .progress-wrap { height: 3px; background: #eee; border-radius: 2px; margin-top: 12px; }
+  .progress-fill { height: 100%; border-radius: 2px; background: #16a34a; transition: width 0.3s; }
+  .progress-text { font-size: 11px; color: #aaa; margin-top: 4px; }
+  .stats { display: flex; gap: 10px; flex-wrap: wrap; }
+  .stat { background: #fff; border: 1px solid #e5e5e5; border-radius: 10px; padding: 10px 16px; flex: 1; min-width: 100px; }
+  .stat-label { font-size: 11px; color: #888; margin-bottom: 3px; }
+  .stat-val { font-size: 22px; font-weight: 600; color: #1a1a1a; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>Onboarding Plan – Andreas</h1>
+    <div class="start-row">
+      <label for="startDate">Startdatum</label>
+      <input type="date" id="startDate">
+    </div>
+  </header>
+  <div class="tabs" id="tabs"></div>
+  <div class="phase-date" id="phaseDate"></div>
+  <div class="grid" id="grid"></div>
+  <div class="stats" id="stats"></div>
+</div>
+
+<script>
+const PHASES = [
+  { label: "Monate 1–3", m: [1,3] },
+  { label: "Monate 4–6", m: [4,6] },
+  { label: "Monate 7–9", m: [7,9] },
+  { label: "Monate 10–12", m: [10,12] },
+  { label: "Monate 13–18", m: [13,18] },
+];
+const DOMAINS = [
+  { key: "intern", icon: "🏢", title: "Interne Abläufe" },
+  { key: "kunde", icon: "🤝", title: "Endkunden (B2B)" },
+  { key: "lizenz", icon: "📄", title: "Lizenzgeber" },
+];
+const DEFAULTS = {
+  0: { intern: ["Organigramm & Teamstruktur kennenlernen","Interne Prozesse & Tools verstehen","Erste Gespräche mit Schlüsselpersonen"], kunde: ["Bestehende Kundenliste sichten","Erste Kundengespräche begleiten","Produktportfolio aus Kundensicht verstehen"], lizenz: ["Übersicht bestehender Lizenzverträge","Wichtigste Lizenzgeber kennenlernen","Lizenzmodell grundlegend verstehen"] },
+  1: { intern: ["Hauptprozesse selbst durchführen","KPIs & Reporting-Strukturen kennen"], kunde: ["Eigenständige Kundengespräche führen","Bedürfnisse & Pain Points dokumentieren"], lizenz: ["Lizenzberechnungen nachvollziehen","Reporting-Pflichten kennen"] },
+  2: { intern: ["Optimierungspotenziale identifizieren","Cross-funktionale Projekte begleiten"], kunde: ["Kundenstrategie mitgestalten","Upsell-/Cross-Sell-Potenziale erkennen"], lizenz: ["Nachverhandlungspotenziale prüfen","Langfristige Lizenzstrategie entwickeln"] },
+  3: { intern: ["Verantwortungsbereich vollständig übernehmen"], kunde: ["Eigene Kundenbeziehungen aufbauen"], lizenz: ["Eigenständige Lizenzgespräche führen"] },
+  4: { intern: ["Jahresplanung & Budget-Prozess kennen","Mentoring neue Kollegen"], kunde: ["Strategische Kundenprojekte leiten"], lizenz: ["Lizenz-Portfolio weiterentwickeln"] },
+};
+
+let phase = 0;
+let d = JSON.parse(localStorage.getItem('ob_andreas') || 'null');
+if (!d) d = { startDate: '', items: JSON.parse(JSON.stringify(DEFAULTS)), done: {} };
+
+function save() { try { localStorage.setItem('ob_andreas', JSON.stringify(d)); } catch(e) {} }
+
+function phaseRange(i) {
+  const p = PHASES[i];
+  if (!d.startDate) return 'Monat ' + p.m[0] + ' – ' + p.m[1];
+  const base = new Date(d.startDate);
+  const s = new Date(base.getFullYear(), base.getMonth() + p.m[0] - 1, 1);
+  const e = new Date(base.getFullYear(), base.getMonth() + p.m[1], 0);
+  return s.toLocaleDateString('de-DE', {month:'long',year:'numeric'}) + ' – ' + e.toLocaleDateString('de-DE', {month:'long',year:'numeric'});
+}
+
+function totalStats() {
+  let t=0, done=0;
+  for (let pi=0; pi<5; pi++) DOMAINS.forEach(dom => { const items=(d.items[pi]||{})[dom.key]||[]; t+=items.length; items.forEach((_,ii)=>{ if(d.done[pi+'.'+dom.key+'.'+ii]) done++; }); });
+  return {t, done};
+}
+
+function phaseCount(pi) {
+  let t=0, done=0;
+  DOMAINS.forEach(dom => { const items=(d.items[pi]||{})[dom.key]||[]; t+=items.length; items.forEach((_,ii)=>{ if(d.done[pi+'.'+dom.key+'.'+ii]) done++; }); });
+  return {t, done};
+}
+
+function render() {
+  document.getElementById('tabs').innerHTML = PHASES.map((p,i) =>
+    `<button class="tab${i===phase?' active':''}" onclick="setPhase(${i})">${p.label}</button>`).join('');
+  document.getElementById('phaseDate').textContent = phaseRange(phase);
+  if (!d.items[phase]) d.items[phase] = {intern:[],kunde:[],lizenz:[]};
+
+  document.getElementById('grid').innerHTML = DOMAINS.map(dom => {
+    const items = d.items[phase][dom.key] || [];
+    const dc = items.filter((_,ii) => d.done[phase+'.'+dom.key+'.'+ii]).length;
+    const pct = items.length ? Math.round(100*dc/items.length) : 0;
+    return `<div class="card">
+      <div class="card-header"><span class="card-icon">${dom.icon}</span><span class="card-title">${dom.title}</span></div>
+      <div class="items">${items.map((item,ii) => {
+        const dk = phase+'.'+dom.key+'.'+ii;
+        const done = d.done[dk];
+        return `<div class="item${done?' done':''}" onclick="toggle('${dom.key}',${ii})">
+          <div class="check">${done?`<svg class="check-icon" viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5" stroke="white" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>`:''}</div>
+          <span class="item-text">${item}</span>
+          <button class="del-btn" onclick="event.stopPropagation();del('${dom.key}',${ii})" title="Löschen">×</button>
+        </div>`;
+      }).join('')}</div>
+      <div class="add-row">
+        <input type="text" placeholder="Paket hinzufügen…" id="inp-${dom.key}" onkeydown="if(event.key==='Enter')add('${dom.key}')">
+        <button onclick="add('${dom.key}')">+</button>
+      </div>
+      <div class="progress-wrap"><div class="progress-fill" style="width:${pct}%"></div></div>
+      <div class="progress-text">${dc}/${items.length} erledigt</div>
+    </div>`;
+  }).join('');
+
+  const tot = totalStats(), pc = phaseCount(phase);
+  document.getElementById('stats').innerHTML = `
+    <div class="stat"><div class="stat-label">Diese Phase</div><div class="stat-val">${pc.done}/${pc.t}</div></div>
+    <div class="stat"><div class="stat-label">Gesamt erledigt</div><div class="stat-val">${tot.done}/${tot.t}</div></div>
+    <div class="stat"><div class="stat-label">Fortschritt</div><div class="stat-val">${tot.t?Math.round(100*tot.done/tot.t):0}%</div></div>`;
+}
+
+window.setPhase = i => { phase = i; render(); };
+window.toggle = (k, ii) => { const dk=phase+'.'+k+'.'+ii; d.done[dk]=!d.done[dk]; save(); render(); };
+window.del = (k, ii) => {
+  const items = d.items[phase][k];
+  const nd = {};
+  Object.keys(d.done).forEach(key => {
+    const p2=key.split('.');
+    if(p2[0]==phase && p2[1]==k){ const idx=+p2[2]; if(idx<ii) nd[key]=d.done[key]; else if(idx>ii) nd[phase+'.'+k+'.'+(idx-1)]=d.done[key]; }
+    else nd[key]=d.done[key];
+  });
+  d.done=nd; items.splice(ii,1); save(); render();
+};
+window.add = k => {
+  const inp = document.getElementById('inp-'+k);
+  const v = inp.value.trim(); if(!v) return;
+  if(!d.items[phase][k]) d.items[phase][k]=[];
+  d.items[phase][k].push(v); inp.value=''; save(); render();
+};
+
+const di = document.getElementById('startDate');
+di.value = d.startDate || '';
+di.addEventListener('change', e => { d.startDate=e.target.value; save(); render(); });
+render();
+</script>
+</body>
+</html>
