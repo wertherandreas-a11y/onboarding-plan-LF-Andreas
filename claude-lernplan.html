@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Claude Lernplan – Andreas</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #f5f5f3; color: #1a1a1a; min-height: 100vh; }
+  .app { max-width: 900px; margin: 0 auto; padding: 2rem 1rem; }
+  header { margin-bottom: 2rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
+  h1 { font-size: 1.4rem; font-weight: 600; letter-spacing: -0.01em; }
+  .subtitle { font-size: 13px; color: #666; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 1.5rem; flex-wrap: wrap; }
+  .tab { font-size: 13px; padding: 6px 16px; border-radius: 20px; border: 1px solid #ddd; cursor: pointer; background: #fff; color: #555; transition: all 0.15s; }
+  .tab.active { background: #4338ca; border-color: #4338ca; color: #fff; font-weight: 500; }
+  .tab:hover:not(.active) { background: #f0f0ff; border-color: #c7c2f0; }
+  .level-goal { font-size: 12px; color: #888; margin-bottom: 1.25rem; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 1.5rem; }
+  @media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: #fff; border: 1px solid #e5e5e5; border-radius: 14px; padding: 14px; }
+  .card-header { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+  .card-icon { font-size: 18px; }
+  .card-title { font-size: 13px; font-weight: 600; }
+  .items { display: flex; flex-direction: column; gap: 6px; min-height: 36px; }
+  .item { display: flex; align-items: flex-start; gap: 8px; font-size: 12px; background: #f8f8f8; border-radius: 8px; padding: 7px 9px; cursor: pointer; transition: background 0.1s; }
+  .item:hover { background: #f0f0f0; }
+  .item.done { color: #aaa; }
+  .item.done .item-text { text-decoration: line-through; }
+  .check { flex-shrink: 0; width: 15px; height: 15px; border-radius: 4px; border: 1.5px solid #ccc; display: flex; align-items: center; justify-content: center; margin-top: 1px; }
+  .item.done .check { background: #16a34a; border-color: #16a34a; }
+  .check-icon { display: none; width: 9px; height: 9px; }
+  .item.done .check-icon { display: block; fill: white; }
+  .item-body { flex: 1; }
+  .item-text { line-height: 1.4; display: block; }
+  .item-tip { display: block; font-size: 11px; color: #888; line-height: 1.4; margin-top: 2px; font-style: italic; }
+  .item.done .item-tip { color: #bbb; }
+  .del-btn { opacity: 0; background: none; border: none; cursor: pointer; color: #aaa; font-size: 14px; line-height: 1; padding: 0 2px; flex-shrink: 0; }
+  .item:hover .del-btn { opacity: 1; }
+  .del-btn:hover { color: #e53e3e; }
+  .add-row { display: flex; gap: 6px; margin-top: 10px; }
+  .add-row input { flex: 1; font-size: 12px; padding: 6px 9px; border: 1px solid #e0e0e0; border-radius: 8px; background: #fff; color: #1a1a1a; }
+  .add-row input:focus { outline: none; border-color: #4338ca; }
+  .add-row button { font-size: 18px; padding: 0 10px; border-radius: 8px; border: 1px solid #e0e0e0; background: #fff; color: #4338ca; cursor: pointer; line-height: 1; }
+  .add-row button:hover { background: #f0f0ff; }
+  .progress-wrap { height: 3px; background: #eee; border-radius: 2px; margin-top: 12px; }
+  .progress-fill { height: 100%; border-radius: 2px; background: #16a34a; transition: width 0.3s; }
+  .progress-text { font-size: 11px; color: #aaa; margin-top: 4px; }
+  .stats { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 1.5rem; }
+  .stat { background: #fff; border: 1px solid #e5e5e5; border-radius: 10px; padding: 10px 16px; flex: 1; min-width: 100px; }
+  .stat-label { font-size: 11px; color: #888; margin-bottom: 3px; }
+  .stat-val { font-size: 22px; font-weight: 600; color: #1a1a1a; }
+  .section-title { font-size: 14px; font-weight: 600; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+  .cheat { background: #fff; border: 1px solid #e5e5e5; border-radius: 14px; padding: 16px; margin-bottom: 1.5rem; }
+  .formula { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .formula span { font-size: 12px; background: #f0f0ff; color: #4338ca; border-radius: 8px; padding: 5px 10px; font-weight: 500; }
+  .formula .plus { background: none; color: #aaa; padding: 5px 0; }
+  .cheat ul { list-style: none; display: flex; flex-direction: column; gap: 5px; }
+  .cheat li { font-size: 12px; color: #555; line-height: 1.5; padding-left: 18px; position: relative; }
+  .cheat li::before { content: "💡"; position: absolute; left: 0; font-size: 10px; top: 2px; }
+  .prompts { background: #fff; border: 1px solid #e5e5e5; border-radius: 14px; padding: 16px; }
+  .prompt-item { background: #f8f8f8; border-radius: 8px; padding: 9px 11px; margin-bottom: 8px; }
+  .prompt-head { display: flex; align-items: center; gap: 8px; }
+  .prompt-name { flex: 1; font-size: 12px; font-weight: 600; }
+  .prompt-actions button { background: none; border: none; cursor: pointer; font-size: 13px; color: #888; padding: 2px 4px; }
+  .prompt-actions button:hover { color: #4338ca; }
+  .prompt-text { font-size: 12px; color: #555; line-height: 1.5; margin-top: 5px; white-space: pre-wrap; }
+  .prompt-add { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+  .prompt-add input, .prompt-add textarea { font-size: 12px; padding: 7px 9px; border: 1px solid #e0e0e0; border-radius: 8px; background: #fff; color: #1a1a1a; font-family: inherit; resize: vertical; }
+  .prompt-add input:focus, .prompt-add textarea:focus { outline: none; border-color: #4338ca; }
+  .prompt-add button { align-self: flex-start; font-size: 12px; padding: 6px 14px; border-radius: 8px; border: 1px solid #e0e0e0; background: #fff; color: #4338ca; cursor: pointer; font-weight: 500; }
+  .prompt-add button:hover { background: #f0f0ff; }
+  .empty-hint { font-size: 12px; color: #aaa; font-style: italic; }
+  .copied { color: #16a34a !important; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div>
+      <h1>Claude Lernplan – Andreas</h1>
+      <div class="subtitle">Schritt für Schritt Claude besser nutzen</div>
+    </div>
+  </header>
+  <div class="tabs" id="tabs"></div>
+  <div class="level-goal" id="levelGoal"></div>
+  <div class="grid" id="grid"></div>
+  <div class="stats" id="stats"></div>
+
+  <div class="cheat">
+    <div class="section-title">📌 Spickzettel: Die Prompt-Formel</div>
+    <div class="formula">
+      <span>Rolle</span><span class="plus">+</span>
+      <span>Aufgabe</span><span class="plus">+</span>
+      <span>Kontext</span><span class="plus">+</span>
+      <span>Format</span>
+    </div>
+    <ul>
+      <li><b>Rolle:</b> „Du bist ein erfahrener Vertriebsleiter…" – gibt Claude die richtige Perspektive.</li>
+      <li><b>Aufgabe:</b> Konkret sagen, was das Ergebnis sein soll („Schreibe…", „Fasse zusammen…", „Vergleiche…").</li>
+      <li><b>Kontext:</b> Hintergrund mitgeben – Zielgruppe, Zweck, vorhandene Infos. Mehr Kontext = bessere Antwort.</li>
+      <li><b>Format:</b> Gewünschte Form nennen: Tabelle, Stichpunkte, E-Mail, max. 200 Wörter …</li>
+      <li>Nicht zufrieden? Nachbessern statt neu anfangen: „kürzer", „formeller", „mit Beispielen".</li>
+      <li>Bei komplexen Aufgaben: Claude bitten, zuerst Rückfragen zu stellen.</li>
+    </ul>
+  </div>
+
+  <div class="prompts">
+    <div class="section-title">📚 Meine Prompt-Bibliothek</div>
+    <div id="promptList"></div>
+    <div class="prompt-add">
+      <input type="text" id="pName" placeholder="Name der Vorlage, z. B. „Meeting-Protokoll“">
+      <textarea id="pText" rows="3" placeholder="Prompt-Text, z. B. „Du bist ein Assistent. Wandle folgende Notizen in ein strukturiertes Protokoll mit Teilnehmern, Entscheidungen und To-dos um: …“"></textarea>
+      <button onclick="addPrompt()">Vorlage speichern</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const LEVELS = [
+  { label: "Level 1 – Grundlagen", goal: "Ziel: Verstehen, was Claude kann, und erste Ergebnisse erzielen." },
+  { label: "Level 2 – Prompting", goal: "Ziel: Mit der Prompt-Formel gezielt bessere Antworten bekommen." },
+  { label: "Level 3 – Arbeitsalltag", goal: "Ziel: Claude in echte Aufgaben mit Dokumenten und Daten einbinden." },
+  { label: "Level 4 – Fortgeschritten", goal: "Ziel: Komplexe Aufgaben iterativ und strukturiert mit Claude lösen." },
+  { label: "Level 5 – Profi", goal: "Ziel: Workflows automatisieren und Wissen im Team weitergeben." },
+];
+const DOMAINS = [
+  { key: "wissen", icon: "🧠", title: "Verstehen" },
+  { key: "ueben", icon: "✍️", title: "Üben" },
+  { key: "anwenden", icon: "🚀", title: "Anwenden" },
+];
+const DEFAULTS = {
+  0: {
+    wissen: [
+      { t: "Verstehen, was Claude gut kann – und was nicht", tip: "Stark: Texte, Analysen, Ideen, Code. Schwach: tagesaktuelle Fakten ohne Websuche." },
+      { t: "Wissen, dass Claude sich irren kann (Halluzinationen)", tip: "Wichtige Fakten und Zahlen immer gegenprüfen." },
+      { t: "Chat, Projekte und Artefakte unterscheiden", tip: "Projekte bündeln Wissen & Anweisungen, Artefakte sind Dokumente/Apps als Ergebnis." },
+    ],
+    ueben: [
+      { t: "Dieselbe Frage auf zwei Arten stellen und vergleichen", tip: "Einmal knapp, einmal mit Kontext – der Unterschied zeigt, wie Prompting wirkt." },
+      { t: "Nachfragen stellen: „erkläre einfacher“, „kürzer“, „als Liste“", tip: "Die Antwort ist ein Startpunkt, kein Endergebnis." },
+      { t: "Claude einen Text zusammenfassen lassen", tip: "Länge vorgeben, z. B. „in 5 Stichpunkten“." },
+    ],
+    anwenden: [
+      { t: "Eine echte E-Mail von Claude entwerfen lassen", tip: "Empfänger, Anlass und gewünschten Ton mitgeben." },
+      { t: "Claude eine Woche lang als erste Anlaufstelle testen", tip: "Vor jedem Googeln kurz überlegen: Kann Claude das schneller?" },
+    ],
+  },
+  1: {
+    wissen: [
+      { t: "Die Prompt-Formel kennen: Rolle + Aufgabe + Kontext + Format", tip: "Siehe Spickzettel unten – die Formel deckt 80 % aller Fälle ab." },
+      { t: "Verstehen, warum Kontext das Ergebnis verbessert", tip: "Claude weiß nichts über deine Situation, wenn du es nicht sagst." },
+      { t: "Beispiele als Technik kennen (Few-Shot)", tip: "„Hier sind 2 Beispiele, wie ich es haben will: …“ wirkt oft Wunder." },
+    ],
+    ueben: [
+      { t: "Einen Prompt mit Rolle formulieren („Du bist ein …“)", tip: "Z. B. „Du bist ein kritischer Lektor“ für Text-Feedback." },
+      { t: "Ein Ausgabeformat vorgeben (Tabelle, Liste, E-Mail)", tip: "„Antworte als Tabelle mit den Spalten X, Y, Z.“" },
+      { t: "Einen schlechten Prompt Schritt für Schritt verbessern", tip: "Starte mit „Schreib was über Vertrieb“ und baue Rolle, Kontext, Format ein." },
+    ],
+    anwenden: [
+      { t: "Eine wiederkehrende Aufgabe als Prompt-Vorlage formulieren", tip: "Was machst du jede Woche? Daraus wird deine erste Vorlage." },
+      { t: "Drei eigene Vorlagen in der Prompt-Bibliothek speichern", tip: "Unten im Tool – einmal gut formuliert, immer wieder nutzbar." },
+    ],
+  },
+  2: {
+    wissen: [
+      { t: "Wissen, dass Claude Dokumente & Bilder analysieren kann", tip: "PDFs, Word, Excel, Screenshots – einfach in den Chat ziehen." },
+      { t: "Projekte mit eigenem Wissen & Anweisungen verstehen", tip: "Projekt-Anweisungen sparen dir, den Kontext jedes Mal neu zu tippen." },
+      { t: "Artefakte für Dokumente, Tabellen & kleine Tools kennen", tip: "Claude kann direkt fertige Dateien und Mini-Apps erstellen – wie dieses Tool." },
+    ],
+    ueben: [
+      { t: "Ein PDF hochladen und gezielt Fragen dazu stellen", tip: "Z. B. einen Vertrag: „Welche Fristen und Pflichten stehen hier drin?“" },
+      { t: "Eine Tabelle/Daten auswerten lassen", tip: "„Welche Auffälligkeiten siehst du in diesen Zahlen?“" },
+      { t: "Eine Präsentations-Gliederung erstellen lassen", tip: "Thema, Zielgruppe und Dauer angeben." },
+    ],
+    anwenden: [
+      { t: "Meeting-Notizen in ein sauberes Protokoll umwandeln", tip: "Rohnotizen reinkopieren, Struktur vorgeben – fertig." },
+      { t: "Kundenkommunikation mit Claude vorbereiten", tip: "Gesprächsleitfaden, Einwandbehandlung, Follow-up-Mail." },
+      { t: "Ein Projekt für einen Arbeitsbereich anlegen", tip: "Z. B. „Lizenzverträge“ mit den wichtigsten Dokumenten." },
+    ],
+  },
+  3: {
+    wissen: [
+      { t: "Iteratives Arbeiten verstehen: Entwurf → Feedback → Verfeinern", tip: "Gute Ergebnisse entstehen im Dialog, selten im ersten Wurf." },
+      { t: "Wissen, wann ein neuer Chat besser ist als ein langer", tip: "Neues Thema = neuer Chat. Das hält die Antworten fokussiert." },
+      { t: "Claude um Rückfragen bitten können", tip: "„Stelle mir zuerst 3 Fragen, bevor du antwortest.“" },
+    ],
+    ueben: [
+      { t: "Eine komplexe Aufgabe in Teilschritte zerlegen", tip: "Erst Gliederung abstimmen, dann Abschnitt für Abschnitt ausarbeiten." },
+      { t: "Zwei Varianten erstellen und vergleichen lassen", tip: "„Erstelle 2 Versionen: eine formelle, eine lockere.“" },
+      { t: "Claude die eigene Arbeit kritisch prüfen lassen", tip: "„Was sind die 3 größten Schwächen dieses Textes/Plans?“" },
+    ],
+    anwenden: [
+      { t: "Ein größeres Arbeitsprojekt komplett mit Claude durchziehen", tip: "Von der Recherche über den Entwurf bis zur finalen Version." },
+      { t: "Eigene Stil-Anweisungen in einem Projekt hinterlegen", tip: "Tonfall, Sprache, No-Gos – einmal definieren, immer angewendet." },
+    ],
+  },
+  4: {
+    wissen: [
+      { t: "Einen Überblick über Automatisierung & Claude Code haben", tip: "Wiederkehrende Abläufe kann Claude selbstständig abarbeiten." },
+      { t: "Integrationen & Konnektoren kennen", tip: "Claude kann mit Kalender, Drive & Co. verbunden werden." },
+      { t: "Neue Funktionen aktiv verfolgen", tip: "Einmal im Monat: „Was gibt es Neues bei Claude?“" },
+    ],
+    ueben: [
+      { t: "Einen wiederkehrenden Ablauf automatisieren", tip: "Z. B. wöchentliche Zusammenfassung oder Berichts-Entwurf." },
+      { t: "Einer Kollegin / einem Kollegen einen Claude-Trick zeigen", tip: "Erklären festigt das eigene Können am besten." },
+    ],
+    anwenden: [
+      { t: "Claude fest in 3 tägliche Abläufe integrieren", tip: "E-Mails, Zusammenfassungen, Vorbereitung – was auch immer täglich anfällt." },
+      { t: "Die besten Prompts mit dem Team teilen", tip: "Eine gemeinsame Prompt-Bibliothek spart allen Zeit." },
+    ],
+  },
+};
+
+let level = 0;
+let d = JSON.parse(localStorage.getItem('claude_lern_andreas') || 'null');
+if (!d) d = { items: JSON.parse(JSON.stringify(DEFAULTS)), done: {}, prompts: [] };
+if (!d.prompts) d.prompts = [];
+
+function save() { try { localStorage.setItem('claude_lern_andreas', JSON.stringify(d)); } catch(e) {} }
+function norm(item) { return typeof item === 'string' ? { t: item } : item; }
+function esc(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function totalStats() {
+  let t=0, done=0;
+  for (let li=0; li<LEVELS.length; li++) DOMAINS.forEach(dom => { const items=(d.items[li]||{})[dom.key]||[]; t+=items.length; items.forEach((_,ii)=>{ if(d.done[li+'.'+dom.key+'.'+ii]) done++; }); });
+  return {t, done};
+}
+
+function levelCount(li) {
+  let t=0, done=0;
+  DOMAINS.forEach(dom => { const items=(d.items[li]||{})[dom.key]||[]; t+=items.length; items.forEach((_,ii)=>{ if(d.done[li+'.'+dom.key+'.'+ii]) done++; }); });
+  return {t, done};
+}
+
+function render() {
+  document.getElementById('tabs').innerHTML = LEVELS.map((l,i) => {
+    const c = levelCount(i);
+    const full = c.t > 0 && c.done === c.t;
+    return `<button class="tab${i===level?' active':''}" onclick="setLevel(${i})">${full?'✓ ':''}${l.label}</button>`;
+  }).join('');
+  document.getElementById('levelGoal').textContent = LEVELS[level].goal;
+  if (!d.items[level]) d.items[level] = {wissen:[],ueben:[],anwenden:[]};
+
+  document.getElementById('grid').innerHTML = DOMAINS.map(dom => {
+    const items = (d.items[level][dom.key] || []).map(norm);
+    const dc = items.filter((_,ii) => d.done[level+'.'+dom.key+'.'+ii]).length;
+    const pct = items.length ? Math.round(100*dc/items.length) : 0;
+    return `<div class="card">
+      <div class="card-header"><span class="card-icon">${dom.icon}</span><span class="card-title">${dom.title}</span></div>
+      <div class="items">${items.map((item,ii) => {
+        const dk = level+'.'+dom.key+'.'+ii;
+        const done = d.done[dk];
+        return `<div class="item${done?' done':''}" onclick="toggle('${dom.key}',${ii})">
+          <div class="check">${done?`<svg class="check-icon" viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5" stroke="white" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>`:''}</div>
+          <span class="item-body"><span class="item-text">${esc(item.t)}</span>${item.tip?`<span class="item-tip">${esc(item.tip)}</span>`:''}</span>
+          <button class="del-btn" onclick="event.stopPropagation();del('${dom.key}',${ii})" title="Löschen">×</button>
+        </div>`;
+      }).join('')}</div>
+      <div class="add-row">
+        <input type="text" placeholder="Eigenes Lernziel hinzufügen…" id="inp-${dom.key}" onkeydown="if(event.key==='Enter')add('${dom.key}')">
+        <button onclick="add('${dom.key}')">+</button>
+      </div>
+      <div class="progress-wrap"><div class="progress-fill" style="width:${pct}%"></div></div>
+      <div class="progress-text">${dc}/${items.length} erledigt</div>
+    </div>`;
+  }).join('');
+
+  const tot = totalStats(), lc = levelCount(level);
+  document.getElementById('stats').innerHTML = `
+    <div class="stat"><div class="stat-label">Dieses Level</div><div class="stat-val">${lc.done}/${lc.t}</div></div>
+    <div class="stat"><div class="stat-label">Gesamt erledigt</div><div class="stat-val">${tot.done}/${tot.t}</div></div>
+    <div class="stat"><div class="stat-label">Fortschritt</div><div class="stat-val">${tot.t?Math.round(100*tot.done/tot.t):0}%</div></div>
+    <div class="stat"><div class="stat-label">Eigene Prompts</div><div class="stat-val">${d.prompts.length}</div></div>`;
+
+  renderPrompts();
+}
+
+function renderPrompts() {
+  const list = document.getElementById('promptList');
+  if (!d.prompts.length) {
+    list.innerHTML = '<div class="empty-hint">Noch keine Vorlagen gespeichert. Gute Prompts hier ablegen und per Klick kopieren.</div>';
+    return;
+  }
+  list.innerHTML = d.prompts.map((p,i) => `<div class="prompt-item">
+    <div class="prompt-head">
+      <span class="prompt-name">${esc(p.name)}</span>
+      <span class="prompt-actions">
+        <button onclick="copyPrompt(${i}, this)" title="Kopieren">📋 Kopieren</button>
+        <button onclick="delPrompt(${i})" title="Löschen">×</button>
+      </span>
+    </div>
+    <div class="prompt-text">${esc(p.text)}</div>
+  </div>`).join('');
+}
+
+window.setLevel = i => { level = i; render(); };
+window.toggle = (k, ii) => { const dk=level+'.'+k+'.'+ii; d.done[dk]=!d.done[dk]; save(); render(); };
+window.del = (k, ii) => {
+  const items = d.items[level][k];
+  const nd = {};
+  Object.keys(d.done).forEach(key => {
+    const p2=key.split('.');
+    if(p2[0]==level && p2[1]==k){ const idx=+p2[2]; if(idx<ii) nd[key]=d.done[key]; else if(idx>ii) nd[level+'.'+k+'.'+(idx-1)]=d.done[key]; }
+    else nd[key]=d.done[key];
+  });
+  d.done=nd; items.splice(ii,1); save(); render();
+};
+window.add = k => {
+  const inp = document.getElementById('inp-'+k);
+  const v = inp.value.trim(); if(!v) return;
+  if(!d.items[level][k]) d.items[level][k]=[];
+  d.items[level][k].push({ t: v }); inp.value=''; save(); render();
+};
+window.addPrompt = () => {
+  const name = document.getElementById('pName').value.trim();
+  const text = document.getElementById('pText').value.trim();
+  if (!name || !text) return;
+  d.prompts.push({ name, text });
+  document.getElementById('pName').value = '';
+  document.getElementById('pText').value = '';
+  save(); render();
+};
+window.delPrompt = i => { d.prompts.splice(i,1); save(); render(); };
+window.copyPrompt = (i, btn) => {
+  const done = () => { btn.textContent = '✓ Kopiert'; btn.classList.add('copied'); setTimeout(() => { btn.textContent = '📋 Kopieren'; btn.classList.remove('copied'); }, 1500); };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(d.prompts[i].text).then(done).catch(() => fallbackCopy(d.prompts[i].text, done));
+  } else fallbackCopy(d.prompts[i].text, done);
+};
+function fallbackCopy(text, cb) {
+  const ta = document.createElement('textarea');
+  ta.value = text; document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); cb(); } catch(e) {}
+  document.body.removeChild(ta);
+}
+
+render();
+</script>
+</body>
+</html>
